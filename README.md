@@ -32,6 +32,8 @@ alt_celery2/
 ├── .env.example             # 环境变量示例
 ├── pyproject.toml           # 现代 Python 项目元数据
 ├── requirements.txt         # 传统依赖列表
+├── run_tasks.py             # 任务调用示例脚本
+├── update.sh                # 更新部署脚本
 └── README.md
 ```
 
@@ -117,6 +119,20 @@ print(result.get(timeout=10))  # 输出：8
 docker compose exec worker celery -A app.celery_app call app.tasks.math.add --args='[3, 5]'
 ```
 
+### 通过 run_tasks.py 一键执行所有示例
+
+```bash
+# 在 worker 容器内运行
+docker compose exec worker python run_tasks.py
+```
+
+该脚本会依次执行：
+1. `health_check()` — 健康检查（耗时 5-10 秒）
+2. `add(x, y)` — 多组加法运算
+3. `heartbeat()` — 手动触发一次心跳
+4. `scheduled_report()` — 手动触发一次定时报告
+5. 查询当前活跃任务、已调度任务和已注册任务列表
+
 ## 环境变量
 
 | 变量名 | 说明 | 默认值 |
@@ -147,6 +163,20 @@ docker compose exec worker celery -A app.celery_app call app.tasks.math.add --ar
     │ ×4 并发  │  │        │  │ :5555   │
     └─────────┘  └────────┘  └─────────┘
 ```
+
+## 更新部署
+
+使用 `update.sh` 一键拉取最新代码并重新部署：
+
+```bash
+# 标准更新
+./update.sh
+
+# 不使用 Docker 构建缓存（依赖变更时使用）
+./update.sh --no-cache
+```
+
+脚本执行流程：`git pull` → 检查 `.env` → `docker compose down` → `docker compose build` → `docker compose up -d` → 健康检查。未提交的本地更改会自动 stash 暂存。
 
 ## 停止与清理
 

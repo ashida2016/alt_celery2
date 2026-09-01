@@ -12,6 +12,7 @@ Environment Variables:
 
 import os
 
+# pyrefly: ignore [missing-import]
 from celery.schedules import crontab
 
 # ---------------------------------------------------------------------------

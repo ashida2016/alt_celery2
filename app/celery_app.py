@@ -15,6 +15,7 @@ Environment Variables:
 
 import os
 
+# pyrefly: ignore [missing-import]
 from celery import Celery
 
 # 从环境变量获取 Redis Stack 连接配置，提供合理的本地开发默认值。

@@ -30,6 +30,7 @@ RUN pip install --no-cache-dir --upgrade pip \
 
 # ---- 复制应用代码 ----
 COPY app/ ./app/
+COPY run_tasks.py ./
 
 # ---- 确保文件归属正确 ----
 RUN chown -R celeuser:celeuser /home/celeuser/app
