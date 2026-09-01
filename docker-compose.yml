@@ -1,0 +1,72 @@
+# =============================================================================
+# alt_celery2 — Docker Compose 编排
+# =============================================================================
+# 服务：worker / beat / flower
+# 使用外部 Redis Stack 服务器（带密码保护），通过 .env 文件中的环境变量配置连接。
+# =============================================================================
+
+services:
+  # ---------------------------------------------------------------------------
+  # Celery Worker — 执行异步任务
+  # ---------------------------------------------------------------------------
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      celery -A app.celery_app worker
+      --loglevel=info
+      --concurrency=4
+      --hostname=worker@%h
+    env_file:
+      - .env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A app.celery_app inspect ping --timeout 10"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 15s
+    volumes:
+      - worker_data:/home/celeuser/app/data
+
+  # ---------------------------------------------------------------------------
+  # Celery Beat — 定时任务调度器
+  # ---------------------------------------------------------------------------
+  beat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      celery -A app.celery_app beat
+      --loglevel=info
+      --pidfile=/tmp/celerybeat.pid
+      --schedule=/tmp/celerybeat-schedule
+    env_file:
+      - .env
+    restart: unless-stopped
+    depends_on:
+      worker:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Flower — Web 监控面板
+  # ---------------------------------------------------------------------------
+  flower:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    command: >
+      celery -A app.celery_app flower
+      --port=5555
+    env_file:
+      - .env
+    ports:
+      - "${FLOWER_PORT:-5555}:5555"
+    restart: unless-stopped
+    depends_on:
+      worker:
+        condition: service_healthy
+
+volumes:
+  worker_data:
