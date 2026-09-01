@@ -40,4 +40,5 @@ celery_app = Celery(
 celery_app.config_from_object("app.celeryconfig")
 
 # 自动发现 app.tasks 包内的所有任务模块。
-celery_app.autodiscover_tasks(["app.tasks"])
+# autodiscover_tasks 会为列表中的每个包导入其 tasks 子模块/子包。
+celery_app.autodiscover_tasks(["app"])
